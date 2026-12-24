@@ -328,7 +328,7 @@ const PAGES = {
             <div class="flex justify-between gap-4"><dt class="text-mute">SN tersedia</dt><dd class="font-semibold tabular-nums ${p.stok ? '' : 'text-[#8f2318]'}">${p.stok || 'Habis'}</dd></div>
             ${isAdmin() ? `<div class="flex justify-between gap-4"><dt class="text-mute">Key Tetap</dt><dd class="font-mono font-semibold break-all">${esc(p.key_tetap)}</dd></div>` : ''}</dl>` : ''}
           <div class="flex gap-2">
-            ${S.user ? `<button class="btn btn-main flex-1" data-act="request" data-id="${esc(p.id)}">Request lisensi</button>`
+            ${S.user ? `<button class="btn btn-main flex-1" data-act="request" data-id="${esc(p.id)}" ${p.stok ? '' : 'disabled'}>${p.stok ? 'Request lisensi' : 'Stok SN habis'}</button>`
               : `<button class="btn btn-line flex-1" data-act="gologin">Login untuk request</button>`}
             ${isAdmin() ? `<button class="btn btn-line" data-act="addsn" data-id="${esc(p.id)}">${ico('plus', 'size-4')} SN</button>` : ''}
           </div></div></article>`).join('')}</div>`
@@ -471,15 +471,14 @@ function requestForm(p) {
   const min = isoDate(new Date()), y = new Date(); y.setFullYear(y.getFullYear() + 1);
   openModal(`Request lisensi: ${p.nama_produk}`, `<form class="space-y-4" data-form="request" data-id="${esc(p.id)}">
     <fieldset><legend class="label">Mode</legend><div class="grid grid-cols-2 gap-3">
-      ${[['Online', p.stok ? `Customer aktivasi dengan SN, ${p.stok} tersedia` : 'Stok SN habis'], ['Offline', 'Permanen, butuh Device ID customer']].map(([m, d]) => {
-        const off = m === 'Online' && !p.stok, on = p.stok ? m === 'Online' : m === 'Offline';
-        return `<label class="border border-[#b9c5c2] rounded-lg p-3 ${off ? 'opacity-55' : 'cursor-pointer'} has-checked:border-pine-600 has-checked:bg-pine-100">
-          <span class="flex items-center gap-2 font-semibold text-sm"><input type="radio" name="mode" value="${m}" class="accent-pine-600" ${off ? 'disabled' : ''} ${on ? 'checked' : ''}> ${m}</span>
-          <span class="block text-xs text-mute mt-1">${d}</span></label>`; }).join('')}</div></fieldset>
+      ${[['Online', 'Customer aktivasi dengan SN'], ['Offline', 'Permanen, butuh Device ID customer']].map(([m, d]) => {
+        return `<label class="border border-[#b9c5c2] rounded-lg p-3 cursor-pointer has-checked:border-pine-600 has-checked:bg-pine-100">
+          <span class="flex items-center gap-2 font-semibold text-sm"><input type="radio" name="mode" value="${m}" class="accent-pine-600" ${m === 'Online' ? 'checked' : ''}> ${m}</span>
+          <span class="block text-xs text-mute mt-1">${d}</span></label>`; }).join('')}</div>
+      <p class="text-xs text-mute mt-2">SN diambil otomatis dari stok (${p.stok} tersedia).</p></fieldset>
     ${inp('Nama customer', 'nama_cust', { attr: 'maxlength="150"' })}
     ${inp('Project code', 'project_code', { attr: 'maxlength="50" autocomplete="off"' })}
-    <div id="offline" class="space-y-4">${inp('SN', 'SN', { cls: 'font-mono uppercase', attr: 'maxlength="40" autocomplete="off"' })}
-      ${inp('Device ID customer (SN PC)', 'SNpc', { cls: 'font-mono uppercase', hint: '20 karakter. Customer menyalinnya dari halaman Aktivasi Lisensi di aplikasi.', attr: 'maxlength="20" pattern="[0-9A-Fa-f]{20}" title="20 karakter 0-9 dan A-F" autocomplete="off"' })}</div>
+    <div id="offline" class="space-y-4">${inp('Device ID customer (SN PC)', 'SNpc', { cls: 'font-mono uppercase', hint: '20 karakter. Customer menyalinnya dari halaman Aktivasi Lisensi di aplikasi.', attr: 'maxlength="20" pattern="[0-9A-Fa-f]{20}" title="20 karakter 0-9 dan A-F" autocomplete="off"' })}</div>
     <div id="online">${inp('Tanggal expired', 'expired_date', { type: 'date', value: isoDate(y), attr: `min="${min}"` })}
       <div class="flex flex-wrap gap-2 mt-2">${[[1, '1 bulan'], [6, '6 bulan'], [12, '1 tahun'], [24, '2 tahun']].map(([m, t]) => `<button type="button" class="btn btn-line !px-3 !min-h-9" data-act="exp" data-m="${m}">${t}</button>`).join('')}</div></div>
     ${submitBtn('Buat lisensi')}</form>`);
