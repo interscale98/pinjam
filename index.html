@@ -528,6 +528,7 @@ function resultModal(h) {
       <p class="font-mono font-semibold text-gold text-lg sm:text-xl mt-2 break-all select-all">${esc(on ? h.SN : h.license_key)}</p></div>
     <div class="cut mx-0"></div>
     <dl class="p-5 text-sm space-y-2">${row('Customer', esc(h.nama_cust))}${row('Project code', esc(h.project_code))}${row('Mode', esc(h.mode))}${on ? '' : row('SN', esc(h.SN), 1) + row('Device ID', esc(h.SNpc), 1)}${row('Expired', expd(h))}</dl></div>
+    ${h.emailed === undefined ? '' : `<p class="text-sm mt-4 ${h.emailed ? 'text-mute' : 'text-[#8f2318]'}">${h.emailed ? `Tiket juga dikirim ke ${esc(S.user.email)}.` : 'Email tiket gagal dikirim. Salin datanya dari sini atau dari History.'}</p>`}
     <div class="flex gap-3 mt-5"><button class="btn btn-main flex-1" data-act="copy" data-copy="${esc(text)}">${ico('copy', 'size-4')} ${on ? 'Salin SN' : 'Salin SN + key'}</button>
     <button class="btn btn-line" data-act="close">Selesai</button></div>`);
 }
@@ -580,11 +581,13 @@ const FORMS = {
   },
 };
 async function setStatus(id, status) {
-  await api('setUserStatus', { id, status });
+  const r = await api('setUserStatus', { id, status });
   const u = S.users.find(x => x.id === id), was = u.status;
   u.status = status;
   if (was === 'Pending' && S.stats) S.stats.pending--;
-  toast(`Status ${u.nama}: ${status}`); render();
+  toast(`Status ${u.nama}: ${status}${r?.emailed ? '. Email pemberitahuan terkirim.' : ''}`);
+  if (r?.emailed === false) toast('Status tersimpan, tetapi email pemberitahuan gagal dikirim.', true);
+  render();
 }
 
 const ACT = {
