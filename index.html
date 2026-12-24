@@ -215,6 +215,8 @@ const tgl = s => {
   return m ? `${+m[3]} ${['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][m[2] - 1]} ${m[1]}${m[4].slice(0, 6)}` : esc(s);
 };
 
+const expd = h => h.expired_date ? tgl(h.expired_date) : 'Permanen';
+
 // ================= Sidebar =================
 const MODES = { open: ['Terbuka', 'panel-left-open'], closed: ['Tertutup', 'panel-left-close'], auto: ['Otomatis', 'mouse-pointer-2'] };
 const side = $('#sidebar');
@@ -300,7 +302,7 @@ const PAGES = {
             <button class="btn btn-main" data-act="gologin">${ico('log-in', 'size-4')} Login</button>
             <button class="btn btn-line" data-act="goregister">Daftar akun</button></div></div>
         <ol class="panel divide-y divide-line">
-          ${[['user-plus', 'Daftar', 'Isi data diri dan perusahaan.'], ['mail-check', 'Verifikasi email', 'Masukkan kode 6 digit, berlaku 1 jam.'], ['shield-check', 'Tunggu persetujuan', 'Admin mengaktifkan akun Anda.'], ['key-round', 'Request lisensi', 'Pilih produk, isi customer, salin key.']]
+          ${[['user-plus', 'Daftar', 'Isi data diri dan perusahaan.'], ['mail-check', 'Verifikasi email', 'Masukkan kode 6 digit, berlaku 1 jam.'], ['shield-check', 'Tunggu persetujuan', 'Admin mengaktifkan akun Anda.'], ['key-round', 'Request lisensi', 'Pilih produk, isi customer, kirim ke customer.']]
             .map(([i, t, d]) => `<li class="flex gap-4 p-5"><span class="text-pine-600 mt-0.5">${ico(i)}</span><span><b class="font-semibold">${t}</b><span class="block text-sm text-mute mt-0.5">${d}</span></span></li>`).join('')}
         </ol></div>`;
     const st = S.stats, stok = S.products.reduce((a, p) => a + p.stok, 0);
@@ -387,7 +389,7 @@ const PAGES = {
         `<button class="btn btn-line" data-act="reload">${ico('refresh-cw', 'size-4')} Muat ulang</button>
          ${isAdmin() ? `<button class="btn btn-main" data-act="csv">${ico('download', 'size-4')} Export CSV</button>` : ''}`) + `
       <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-5">
-        <div class="col-span-2 ${isAdmin() ? 'lg:col-span-1' : ''}"><label class="label" for="h_q">Cari</label><input class="field" id="h_q" type="search" data-hf="q" value="${esc(f.q)}" placeholder="Customer, SN, key"></div>
+        <div class="col-span-2 ${isAdmin() ? 'lg:col-span-1' : ''}"><label class="label" for="h_q">Cari</label><input class="field" id="h_q" type="search" data-hf="q" value="${esc(f.q)}" placeholder="Customer, project, SN"></div>
         ${isAdmin() ? sel('produk', 'Produk', uniq('nama_produk').map(x => [x, x])) + sel('mode', 'Mode', [['Online', 'Online'], ['Offline', 'Offline']]) + sel('akun', 'Akun', akun) + `
         <div><label class="label" for="h_dari">Dibuat dari</label><input class="field" id="h_dari" type="date" data-hf="dari" value="${f.dari}"></div>
         <div><label class="label" for="h_sampai">Sampai</label><input class="field" id="h_sampai" type="date" data-hf="sampai" value="${f.sampai}"></div>` : ''}
@@ -408,13 +410,13 @@ const PAGES = {
 
 function historyTable(rows) {
   return `<div class="panel overflow-x-auto"><table class="w-full"><thead><tr>
-    <th>License key</th><th>Produk</th><th>Customer</th><th>Mode</th><th>SN</th><th>Expired</th><th>Dibuat</th>${isAdmin() ? '<th>Akun</th>' : ''}</tr></thead>
+    <th>License key</th><th>Produk</th><th>Customer / Project</th><th>Mode</th><th>SN</th><th>Expired</th><th>Dibuat</th>${isAdmin() ? '<th>Akun</th>' : ''}</tr></thead>
     <tbody>${rows.map(h => `<tr>
-      <td class="whitespace-nowrap"><span class="font-mono font-medium text-[13px]">${esc(h.license_key)}</span>
-        <button class="btn-icon !size-8 align-middle" data-act="copy" data-copy="${esc(h.license_key)}" aria-label="Salin license key">${ico('copy', 'size-4')}</button></td>
-      <td>${esc(h.nama_produk)}</td><td>${esc(h.nama_cust)}</td><td>${badge(h.mode)}</td>
+      <td class="whitespace-nowrap">${!h.license_key ? '<span class="badge bg-[#fdeac2] text-[#6b4300]">Menunggu aktivasi</span>' : `<span class="font-mono font-medium text-[13px]">${esc(h.license_key)}</span>
+        <button class="btn-icon !size-8 align-middle" data-act="copy" data-copy="${esc(h.license_key)}" aria-label="Salin license key">${ico('copy', 'size-4')}</button>`}</td>
+      <td>${esc(h.nama_produk)}</td><td>${esc(h.nama_cust)}${h.project_code ? `<span class="block text-mute text-xs">${esc(h.project_code)}</span>` : ''}</td><td>${badge(h.mode)}</td>
       <td class="font-mono text-[13px] whitespace-nowrap">${esc(h.SN)}${h.SNpc ? `<span class="block text-mute">PC: ${esc(h.SNpc)}</span>` : ''}</td>
-      <td class="whitespace-nowrap ${h.expired_date < isoDate(new Date()) ? 'text-[#8f2318] font-medium' : ''}">${tgl(h.expired_date)}</td>
+      <td class="whitespace-nowrap ${h.expired_date && h.expired_date < isoDate(new Date()) ? 'text-[#8f2318] font-medium' : ''}">${expd(h)}</td>
       <td class="whitespace-nowrap">${tgl(h.created_at)}</td>
       ${isAdmin() ? `<td>${esc(h.nama_akun)}<span class="block text-mute text-xs">${esc(h.email_akun)}</span></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -422,7 +424,7 @@ function filteredHistory() {
   const f = S.hf, q = f.q.trim().toLowerCase();
   return S.history.filter(h => {
     const d = h.created_at.slice(0, 10);
-    return (!q || [h.id, h.nama_cust, h.SN, h.SNpc, h.license_key, h.nama_produk, h.nama_akun].join(' ').toLowerCase().includes(q)) &&
+    return (!q || [h.id, h.nama_cust, h.project_code, h.SN, h.SNpc, h.license_key, h.nama_produk, h.nama_akun].join(' ').toLowerCase().includes(q)) &&
       (!f.produk || h.nama_produk === f.produk) && (!f.mode || h.mode === f.mode) &&
       (!f.akun || h.email_akun === f.akun) && (!f.dari || d >= f.dari) && (!f.sampai || d <= f.sampai);
   });
@@ -457,7 +459,7 @@ function productForm(p = {}) {
   openModal(p.id ? 'Ubah produk' : 'Tambah produk', `<form class="space-y-4" data-form="product" data-id="${esc(p.id)}">
     ${inp('Nama produk', 'nama_produk', { value: p.nama_produk, attr: 'maxlength="150"' })}
     ${inp('Deskripsi (opsional)', 'deskripsi', { value: p.deskripsi, opt: 1, attr: 'maxlength="300"' })}
-    ${inp('Key Tetap', 'key_tetap', { value: p.key_tetap, cls: 'font-mono', attr: 'maxlength="150" autocomplete="off"', hint: 'Contoh: 2026. Hanya terlihat oleh Admin. Perubahan berlaku untuk lisensi berikutnya.' })}
+    ${inp('Key Tetap', 'key_tetap', { value: p.key_tetap, cls: 'font-mono', attr: 'maxlength="150" autocomplete="off"', hint: 'Harus sama persis dengan SECRET_KEY di aplikasi, termasuk huruf besar/kecil. Hanya terlihat oleh Admin.' })}
     ${submitBtn('Simpan produk')}</form>`);
 }
 function snForm(p) {
@@ -469,33 +471,40 @@ function requestForm(p) {
   const min = isoDate(new Date()), y = new Date(); y.setFullYear(y.getFullYear() + 1);
   openModal(`Request lisensi: ${p.nama_produk}`, `<form class="space-y-4" data-form="request" data-id="${esc(p.id)}">
     <fieldset><legend class="label">Mode</legend><div class="grid grid-cols-2 gap-3">
-      ${[['Online', p.stok ? `SN otomatis, ${p.stok} tersedia` : 'Stok SN habis'], ['Offline', 'Isi SN dan SN PC customer']].map(([m, d]) => {
+      ${[['Online', p.stok ? `Customer aktivasi dengan SN, ${p.stok} tersedia` : 'Stok SN habis'], ['Offline', 'Permanen, butuh Device ID customer']].map(([m, d]) => {
         const off = m === 'Online' && !p.stok, on = p.stok ? m === 'Online' : m === 'Offline';
         return `<label class="border border-[#b9c5c2] rounded-lg p-3 ${off ? 'opacity-55' : 'cursor-pointer'} has-checked:border-pine-600 has-checked:bg-pine-100">
           <span class="flex items-center gap-2 font-semibold text-sm"><input type="radio" name="mode" value="${m}" class="accent-pine-600" ${off ? 'disabled' : ''} ${on ? 'checked' : ''}> ${m}</span>
           <span class="block text-xs text-mute mt-1">${d}</span></label>`; }).join('')}</div></fieldset>
     ${inp('Nama customer', 'nama_cust', { attr: 'maxlength="150"' })}
-    <div id="offline" class="space-y-4">${inp('SN', 'SN', { cls: 'font-mono', attr: 'maxlength="100" autocomplete="off"' })}
-      ${inp('SN PC customer', 'SNpc', { cls: 'font-mono', attr: 'maxlength="100" autocomplete="off"' })}</div>
-    <div>${inp('Tanggal expired', 'expired_date', { type: 'date', value: isoDate(y), attr: `min="${min}"` })}
+    ${inp('Project code', 'project_code', { attr: 'maxlength="50" autocomplete="off"' })}
+    <div id="offline" class="space-y-4">${inp('SN', 'SN', { cls: 'font-mono uppercase', attr: 'maxlength="40" autocomplete="off"' })}
+      ${inp('Device ID customer (SN PC)', 'SNpc', { cls: 'font-mono uppercase', hint: '20 karakter. Customer menyalinnya dari halaman Aktivasi Lisensi di aplikasi.', attr: 'maxlength="20" pattern="[0-9A-Fa-f]{20}" title="20 karakter 0-9 dan A-F" autocomplete="off"' })}</div>
+    <div id="online">${inp('Tanggal expired', 'expired_date', { type: 'date', value: isoDate(y), attr: `min="${min}"` })}
       <div class="flex flex-wrap gap-2 mt-2">${[[1, '1 bulan'], [6, '6 bulan'], [12, '1 tahun'], [24, '2 tahun']].map(([m, t]) => `<button type="button" class="btn btn-line !px-3 !min-h-9" data-act="exp" data-m="${m}">${t}</button>`).join('')}</div></div>
-    ${submitBtn('Generate license key')}</form>`);
+    ${submitBtn('Buat lisensi')}</form>`);
   toggleOffline();
 }
 function toggleOffline() {
   const off = modal.querySelector('[name=mode]:checked')?.value === 'Offline', box = $('#offline');
   if (!box) return;
-  box.hidden = !off;
-  box.querySelectorAll('input').forEach(i => { i.disabled = !off; });
+  for (const [el, show] of [[box, off], [$('#online'), !off]]) {
+    el.hidden = !show;
+    el.querySelectorAll('input').forEach(i => { i.disabled = !show; });
+  }
 }
 function resultModal(h) {
   const row = (k, v, mono) => `<div class="flex justify-between gap-4"><dt class="text-[#a9c2bb]">${k}</dt><dd class="text-right break-all ${mono ? 'font-mono' : ''}">${v}</dd></div>`;
-  openModal('Lisensi berhasil dibuat', `<div class="ticket"><div class="p-5">
+  const on = h.mode === 'Online';
+  const text = on ? h.SN : `SN: ${h.SN}\nLicense Key: ${h.license_key}`;
+  openModal('Lisensi berhasil dibuat', `<p class="text-sm text-mute mb-4">${on
+      ? 'Kirim SN ini ke customer. Di aplikasi, customer memilih mode Online lalu memasukkan SN.'
+      : 'Kirim SN dan License Key ke customer. Di aplikasi, customer memilih mode Offline lalu memasukkan keduanya.'}</p><div class="ticket"><div class="p-5">
       <p class="text-sm text-[#a9c2bb]">${esc(h.nama_produk)}</p>
-      <p class="font-mono font-semibold text-gold text-lg sm:text-xl mt-2 break-all select-all">${esc(h.license_key)}</p></div>
+      <p class="font-mono font-semibold text-gold text-lg sm:text-xl mt-2 break-all select-all">${esc(on ? h.SN : h.license_key)}</p></div>
     <div class="cut mx-0"></div>
-    <dl class="p-5 text-sm space-y-2">${row('Customer', esc(h.nama_cust))}${row('Mode', esc(h.mode))}${row('SN', esc(h.SN), 1)}${h.SNpc ? row('SN PC', esc(h.SNpc), 1) : ''}${row('Expired', tgl(h.expired_date))}</dl></div>
-    <div class="flex gap-3 mt-5"><button class="btn btn-main flex-1" data-act="copy" data-copy="${esc(h.license_key)}">${ico('copy', 'size-4')} Salin key</button>
+    <dl class="p-5 text-sm space-y-2">${row('Customer', esc(h.nama_cust))}${row('Project code', esc(h.project_code))}${row('Mode', esc(h.mode))}${on ? '' : row('SN', esc(h.SN), 1) + row('Device ID', esc(h.SNpc), 1)}${row('Expired', expd(h))}</dl></div>
+    <div class="flex gap-3 mt-5"><button class="btn btn-main flex-1" data-act="copy" data-copy="${esc(text)}">${ico('copy', 'size-4')} ${on ? 'Salin SN' : 'Salin SN + key'}</button>
     <button class="btn btn-line" data-act="close">Selesai</button></div>`);
 }
 
@@ -585,7 +594,7 @@ const ACT = {
   }),
   status: b => busy(b, () => setStatus(b.dataset.id, b.dataset.status)),
   csv: () => {
-    const cols = ['id', 'nama_akun', 'email_akun', 'nama_produk', 'nama_cust', 'mode', 'SN', 'SNpc', 'license_key', 'expired_date', 'created_at'];
+    const cols = ['id', 'nama_akun', 'email_akun', 'nama_produk', 'nama_cust', 'project_code', 'mode', 'SN', 'SNpc', 'license_key', 'expired_date', 'created_at'];
     const rows = filteredHistory();
     if (!rows.length) return toast('Tidak ada data untuk diekspor.', true);
     // Awalan ' mencegah isi sel dijalankan sebagai rumus di Excel
